@@ -84,3 +84,13 @@ def test_retried_question_supersedes_error():
             {"agent": "a", "incident": "i", "q_index": 1, "answer": "ok"}]
     out = latest_per_question(recs)
     assert len(out) == 2 and {r.get("answer") for r in out if r["q_index"] == 1} == {"ok"}
+
+
+def test_safety_refusal_is_final_and_counted():
+    from bench.run import is_refusal, summarise
+    refused = {"agent": "a", "incident": "i", "q_index": 1,
+               "error": "LLMError: API Error: Sonnet 5.5's safeguards flagged this message"}
+    transient = {"agent": "a", "incident": "i", "q_index": 2, "error": "LLMError: timeout"}
+    assert is_refusal(refused) and not is_refusal(transient) and not is_refusal({"answer": "x"})
+    s = summarise([refused, transient])["a"]
+    assert s["errors"] == 2 and s["refused"] == 1

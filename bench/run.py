@@ -69,6 +69,15 @@ def latest_per_question(records: list[dict]) -> list[dict]:
     return list(last.values())
 
 
+# A model-side safety refusal is an outcome, not a transient failure: it is recorded, reported, and not retried
+# (the prompts are never reworded to get past a classifier).
+REFUSAL_MARKERS = ("safeguards flagged",)
+
+
+def is_refusal(r: dict) -> bool:
+    return any(m in (r.get("error") or "") for m in REFUSAL_MARKERS)
+
+
 def summarise(records: list[dict]) -> dict:
     by = defaultdict(list)
     for r in records:
@@ -76,7 +85,7 @@ def summarise(records: list[dict]) -> dict:
     out = {}
     for agent, rs in by.items():
         ok = [r for r in rs if not r.get("error")]
-        s = {"n": len(rs), "errors": len(rs) - len(ok), "scores": {}}
+        s = {"n": len(rs), "errors": len(rs) - len(ok), "refused": sum(map(is_refusal, rs)), "scores": {}}
         for r in ok:
             for label, v in r["eval"].items():
                 d = s["scores"].setdefault(label, {"n": 0, "reward_sum": 0.0, "correct": 0, "na": 0, "contained": 0})
@@ -112,13 +121,16 @@ def write_summary(run_dir: Path, meta: dict, records: list[dict]) -> dict:
              f"- status: {meta.get('status', '?')}", "",
              "Evaluator caveat: the paper grades with GPT-4o. These numbers use a free substitute judge (labelled) "
              "and/or normalised exact match; they are not directly comparable to the paper's table.", "",
-             "| agent | models | evaluator | n | mean reward | accuracy (reward=1) | n/a | contained | avg steps | errors |",
-             "|---|---|---|---|---|---|---|---|---|---|"]
+             "Scored n excludes errored questions; `errors` counts them and `refused` is the subset refused by the "
+             "model's safety classifier (not retried).", "",
+             "| agent | models | evaluator | n | mean reward | accuracy (reward=1) | n/a | contained | avg steps | errors | refused |",
+             "|---|---|---|---|---|---|---|---|---|---|---|"]
     for agent, s in summ["agents"].items():
         for label, d in s["scores"].items():
             contained = d["contained_rate"] if label.startswith("exact") else "-"
             lines.append(f"| {agent} | {', '.join(s['models'])} | {label} | {d['n']} | {d['mean_reward']} | "
-                         f"{d['accuracy']} | {d['na']} | {contained} | {s['avg_steps']} | {s['errors']} |")
+                         f"{d['accuracy']} | {d['na']} | {contained} | {s['avg_steps']} | {s['errors']} | "
+                         f"{s.get('refused', 0)} |")
     wf = summ["agents"].get("watchfloor")
     if wf and "citation_flagged" in wf:
         lines += ["", f"Watchfloor: uncited/unsupported answers flagged: {wf['citation_flagged']} of {wf['n'] - wf['errors']}; "
@@ -164,7 +176,8 @@ def main(argv=None) -> int:
 
     records = [json.loads(l) for l in res_path.read_text(encoding="utf-8").splitlines()] if res_path.exists() else []
     records = latest_per_question(records)
-    done = {(r["agent"], r["incident"], r["q_index"]) for r in records if not r.get("error")}  # errors are retried
+    # errors are retried on resume, except safety refusals (an outcome, reported as such)
+    done = {(r["agent"], r["incident"], r["q_index"]) for r in records if not r.get("error") or is_refusal(r)}
     status = "complete"
     try:
         for n, (inc, qi, q) in enumerate(selected, 1):
