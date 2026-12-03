@@ -22,6 +22,8 @@ from typing import Any, Callable
 from watchfloor.config import REPO_ROOT
 
 DEFAULT_CACHE = REPO_ROOT / ".cache" / "llm"
+# Subscription window exhausted: waiting minutes will not help, so stop immediately (the run is resumable).
+_USAGE_LIMIT = ("usage limit", "hit your", "-hour limit", "weekly limit", "limit reached", "limit · resets")
 _RETRYABLE = ("rate limit", "rate_limit", "429", "overloaded", "529", "usage limit", "try again", "timed out")
 
 
@@ -148,12 +150,14 @@ class ClaudeCLI:
                                                 "usage": res.usage, "model_alias": self.model}), encoding="utf-8")
                 return res
             last = (str(d.get("result")) if d else "") + " " + (err or "")[-500:]
+            if any(u in last.lower() for u in _USAGE_LIMIT):
+                raise UsageLimitError(last.strip()[:500])
             retryable = any(s in last.lower() for s in _RETRYABLE) or err == "missing structured_output"
             if not retryable or attempt == self.max_retries:
                 break
             self.stats["retries"] += 1
             self.sleep(min(self.backoff_base_s * (2 ** attempt), 600))
-        if "usage limit" in last.lower() or "rate limit" in last.lower() or "429" in last:
+        if "rate limit" in last.lower() or "429" in last:
             raise UsageLimitError(last.strip()[:500])
         raise LLMError(last.strip()[:500])
 

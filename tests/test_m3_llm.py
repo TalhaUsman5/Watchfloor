@@ -59,3 +59,10 @@ def test_non_retryable_error(tmp_path):
 def test_structured_output_required_when_schema(tmp_path):
     llm, _ = make(tmp_path, [(0, ok_payload("x", None), ""), (0, ok_payload("x", {"a": 1}), "")])
     assert llm.complete("s", "p", schema={"type": "object"}).structured == {"a": 1}
+
+
+def test_subscription_window_stops_immediately(tmp_path):
+    llm, calls = make(tmp_path, [(1, json.dumps({"is_error": True, "result": "You've hit your 5-hour limit · resets 5:10am"}), "")])
+    with pytest.raises(UsageLimitError):
+        llm.complete("s", "p")
+    assert len(calls) == 1

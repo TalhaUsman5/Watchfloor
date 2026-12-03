@@ -1,6 +1,7 @@
 # Set up ExCyTIn-Bench for Watchfloor on Windows: pinned SecRL submodule, data, 8 MySQL containers,
 # read-only users, health check. Idempotent; -Force recreates the containers.
-param([switch]$Force)
+# -Incidents incident_5,incident_39 builds/checks only those (one at a time on low-memory machines).
+param([switch]$Force, [string[]]$Incidents = @())
 $ErrorActionPreference = 'Stop'
 $Root  = Resolve-Path "$PSScriptRoot\.."
 $SecRL = Join-Path $Root 'third_party\SecRL'
@@ -29,14 +30,16 @@ if (-not (Test-Path $Mitre)) { curl.exe -fL -o $Mitre https://raw.githubusercont
 
 # Same commands as SecRL's scripts/setup_docker.sh, run with our venv's Python.
 # Name -> port, same as SecRL's ATTACKS. (String keys: an int index into [ordered]@{} is positional.)
-$Incidents = [ordered]@{ 'incident_5'='3306'; 'incident_38'='3307'; 'incident_34'='3308'; 'incident_39'='3309';
+$All = [ordered]@{ 'incident_5'='3306'; 'incident_38'='3307'; 'incident_34'='3308'; 'incident_39'='3309';
                          'incident_55'='3310'; 'incident_134'='3311'; 'incident_166'='3312'; 'incident_322'='3313' }
 $Py = Join-Path $Root '.venv\Scripts\python.exe'
 $env:PYTHONPATH = $SecRL; $env:PYTHONUTF8 = '1'
 Push-Location $SecRL
 try {
-    foreach ($name in $Incidents.Keys) {
-        $port = $Incidents[$name]
+    $Names = if ($Incidents.Count) { $Incidents | ForEach-Object { $_ -split ',' } | Where-Object { $_ } } else { $All.Keys }
+    foreach ($name in $Names) {
+        if (-not $All.Contains($name)) { throw "unknown incident $name" }
+        $port = $All[$name]
         docker inspect $name *> $null
         if ($LASTEXITCODE -eq 0 -and -not $Force) { Write-Host "$name exists, skipping"; continue }
         & $Py secgym/database/setup_database.py --csv "data_anonymized/incidents/$name" --port $port `
@@ -45,5 +48,6 @@ try {
     }
 } finally { Pop-Location }
 
-uv run python scripts/bench_admin.py all
+if ($Incidents.Count) { uv run python scripts/bench_admin.py all --incidents ($Names -join ',') }
+else { uv run python scripts/bench_admin.py all }
 if ($LASTEXITCODE) { throw 'health check failed' }

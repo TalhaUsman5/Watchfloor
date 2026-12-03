@@ -1,6 +1,6 @@
 """Bench DB administration: start containers, create read-only users, health check.
 
-Usage: uv run python scripts/bench_admin.py {start|create-ro-users|health|all}
+Usage: uv run python scripts/bench_admin.py {start|create-ro-users|health|all} [--incidents incident_5,incident_39]
 Root credentials are used ONLY by `create-ro-users`. `health` connects as the read-only user.
 """
 from __future__ import annotations
@@ -16,11 +16,13 @@ from docker.errors import NotFound
 from watchfloor import config
 from watchfloor.db import ro_connect
 
+SELECTED = list(config.INCIDENTS.values())  # narrowed by --incidents (e.g. to run one container at a time)
+
 
 def start_all(wait_s: int = 180) -> bool:
     client = docker.from_env()
     ok = True
-    for inc in config.INCIDENTS.values():
+    for inc in SELECTED:
         try:
             c = client.containers.get(inc.container)
         except NotFound:
@@ -37,7 +39,7 @@ def start_all(wait_s: int = 180) -> bool:
             c.start()
             print(f"[start] {inc.name}: started")
     deadline = time.time() + wait_s
-    for inc in config.INCIDENTS.values():
+    for inc in SELECTED:
         while True:
             try:
                 mysql.connector.connect(host=config.DB_HOST, port=inc.port, user=config.ROOT_USER,
@@ -54,7 +56,7 @@ def start_all(wait_s: int = 180) -> bool:
 
 def create_ro_users() -> bool:
     ok = True
-    for inc in config.INCIDENTS.values():
+    for inc in SELECTED:
         try:
             conn = mysql.connector.connect(host=config.DB_HOST, port=inc.port, user=config.ROOT_USER,
                                            password=config.ROOT_PASSWORD, connection_timeout=10)
@@ -77,7 +79,7 @@ def create_ro_users() -> bool:
 def health() -> bool:
     """Every container answers a SELECT as the RO user, and refuses a write."""
     ok = True
-    for inc in config.INCIDENTS.values():
+    for inc in SELECTED:
         try:
             conn = ro_connect(inc.name)
             cur = conn.cursor()
@@ -105,7 +107,14 @@ def health() -> bool:
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("cmd", choices=["start", "create-ro-users", "health", "all"])
+    ap.add_argument("--incidents", default=None, help="comma-separated subset (default: all 8)")
     a = ap.parse_args()
+    if a.incidents:
+        names = [n.strip() for n in a.incidents.split(",") if n.strip()]
+        unknown = [n for n in names if n not in config.INCIDENTS]
+        if unknown:
+            ap.error(f"unknown incidents: {unknown}")
+        SELECTED[:] = [config.INCIDENTS[n] for n in names]
     steps = {"start": [start_all], "create-ro-users": [create_ro_users], "health": [health],
              "all": [start_all, create_ro_users, health]}[a.cmd]
     for step in steps:

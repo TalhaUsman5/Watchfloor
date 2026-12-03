@@ -3,7 +3,7 @@ import json
 import pytest
 
 from bench.baseline import make_baseline_agent, render_messages, run_baseline
-from bench.run import select_questions, summarise, write_summary
+from bench.run import latest_per_question, select_questions, summarise, write_summary
 from watchfloor.llm import LLMResult
 
 
@@ -76,3 +76,11 @@ def test_baseline_end_to_end_on_live_db():
     assert r["answer"] == "198.43.121.209" and r["submitted"] and r["steps"] == 3
     assert r["transcript"][0]["observation"] == "[(144,)]"
     assert r["transcript"][1]["query_success"] is False   # read-only user refuses the write
+
+
+def test_retried_question_supersedes_error():
+    recs = [{"agent": "a", "incident": "i", "q_index": 1, "error": "x"},
+            {"agent": "a", "incident": "i", "q_index": 2},
+            {"agent": "a", "incident": "i", "q_index": 1, "answer": "ok"}]
+    out = latest_per_question(recs)
+    assert len(out) == 2 and {r.get("answer") for r in out if r["q_index"] == 1} == {"ok"}

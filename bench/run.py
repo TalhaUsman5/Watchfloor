@@ -61,6 +61,14 @@ def run_agent(agent: str, q: dict, inc: str, llm, run_dir: Path) -> dict:
     raise ValueError(agent)
 
 
+def latest_per_question(records: list[dict]) -> list[dict]:
+    """results.jsonl is append-only; a retried question supersedes its earlier (errored) record."""
+    last = {}
+    for r in records:
+        last[(r["agent"], r["incident"], r["q_index"])] = r
+    return list(last.values())
+
+
 def summarise(records: list[dict]) -> dict:
     by = defaultdict(list)
     for r in records:
@@ -155,7 +163,8 @@ def main(argv=None) -> int:
             "selected": [[inc, i] for inc, i, _ in selected], "status": "running"}
 
     records = [json.loads(l) for l in res_path.read_text(encoding="utf-8").splitlines()] if res_path.exists() else []
-    done = {(r["agent"], r["incident"], r["q_index"]) for r in records}
+    records = latest_per_question(records)
+    done = {(r["agent"], r["incident"], r["q_index"]) for r in records if not r.get("error")}  # errors are retried
     status = "complete"
     try:
         for n, (inc, qi, q) in enumerate(selected, 1):
@@ -179,7 +188,7 @@ def main(argv=None) -> int:
                 rec["wall_s"] = round(time.time() - t0, 1)
                 with res_path.open("a", encoding="utf-8") as f:
                     f.write(json.dumps(rec, ensure_ascii=False, default=str) + "\n")
-                records.append(rec)
+                records = latest_per_question(records + [rec])
                 scores = {k.split("[")[0]: v["reward"] for k, v in (rec.get("eval") or {}).items()}
                 print(f"[{n}/{len(selected)}] {agent:<10} {inc}#{qi:<3} steps={rec.get('steps')} "
                       f"scores={scores} {'ERROR ' + rec['error'][:80] if rec.get('error') else ''}", flush=True)
