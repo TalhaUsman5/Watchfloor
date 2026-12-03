@@ -210,6 +210,10 @@ def main(argv=None) -> int:
         print(status, file=sys.stderr)
     except KeyboardInterrupt:
         status = "interrupted"
+    if status == "complete":
+        left = [r for r in records if r.get("error") and not is_refusal(r)]
+        if left:
+            status = f"complete with {len(left)} errored record(s); rerun the same command to retry them"
     meta["status"] = status
     write_summary(run_dir, meta, records)
     print((run_dir / "summary.md").read_text(encoding="utf-8"))
