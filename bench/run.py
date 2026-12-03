@@ -106,6 +106,8 @@ def summarise(records: list[dict]) -> dict:
             s["citation_flagged"] = sum(bool(r.get("citation_flagged")) for r in ok)
             s["blocked_sql"] = sum(r.get("blocked_sql") or 0 for r in ok)
         s["models"] = sorted({m for r in ok for m in (r.get("llm_models") or [])})
+        s["judge_models"] = sorted({m for r in ok for v in (r.get("eval") or {}).values()
+                                    for m in (v.get("details") or {}).get("models") or []})
         out[agent] = s
     return out
 
@@ -117,6 +119,8 @@ def write_summary(run_dir: Path, meta: dict, records: list[dict]) -> dict:
              f"- date: {meta['date']}  |  split: {meta['split']}  |  incidents: {', '.join(meta['incidents'])}",
              f"- subset: limit={meta['limit']} per incident, seed={meta['seed']}, questions={meta['n_questions']}",
              f"- agent model alias: {meta['model']}  |  judge model alias: {meta['judge_model']}",
+             f"- judge model ids (as reported by the CLI): "
+             f"{', '.join(sorted({m for a in summarise(records).values() for m in a['judge_models']})) or '-'}",
              f"- watchfloor commit: {meta['watchfloor_commit']}  |  SecRL commit: {meta['secrl_commit']}",
              f"- status: {meta.get('status', '?')}", "",
              "Evaluator caveat: the paper grades with GPT-4o. These numbers use a free substitute judge (labelled) "
