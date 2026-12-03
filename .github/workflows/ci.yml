@@ -1,0 +1,22 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  tests-and-agentgate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true          # pinned SecRL: question files + grading prompts
+      - uses: astral-sh/setup-uv@v6
+      - run: uv python install 3.11
+      - run: uv sync --locked
+      - name: Fetch MITRE ATT&CK STIX (enrichment tests)
+        run: curl -fsSL -o data/mitre/enterprise-attack.json https://raw.githubusercontent.com/mitre-attack/attack-stix-data/master/enterprise-attack/enterprise-attack.json
+      - name: Unit tests (no DB, no LLM)
+        run: uv run pytest tests -q
+      - name: AgentGate
+        run: uv run pytest evals/agentgate -q -rA
