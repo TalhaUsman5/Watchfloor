@@ -1,0 +1,169 @@
+{
+  "run_id": "m4_all8_l2_s7_sonnet",
+  "date": "2026-12-03",
+  "split": "test",
+  "incidents": [
+    "incident_5",
+    "incident_38",
+    "incident_34",
+    "incident_39",
+    "incident_55",
+    "incident_134",
+    "incident_166",
+    "incident_322"
+  ],
+  "limit": 2,
+  "seed": 7,
+  "n_questions": 16,
+  "agents": {
+    "watchfloor": {
+      "n": 16,
+      "errors": 1,
+      "refused": 1,
+      "scores": {
+        "free-judge[haiku; SecRL fuzzy+reflection+step-check]": {
+          "n": 15,
+          "reward_sum": 11.0,
+          "correct": 11,
+          "na": 0,
+          "contained": 0,
+          "mean_reward": 0.7333,
+          "accuracy": 0.7333,
+          "contained_rate": 0.0
+        },
+        "exact-norm[entity answers only]": {
+          "n": 12,
+          "reward_sum": 8.0,
+          "correct": 8,
+          "na": 3,
+          "contained": 9,
+          "mean_reward": 0.6667,
+          "accuracy": 0.6667,
+          "contained_rate": 0.75
+        }
+      },
+      "avg_steps": 4.6,
+      "avg_llm_calls": 5.6,
+      "citation_flagged": 0,
+      "blocked_sql": 0,
+      "models": [
+        "claude-sonnet-5-5"
+      ],
+      "judge_models": [
+        "claude-haiku-5-5"
+      ]
+    },
+    "baseline": {
+      "n": 16,
+      "errors": 0,
+      "refused": 0,
+      "scores": {
+        "free-judge[haiku; SecRL fuzzy+reflection+step-check]": {
+          "n": 16,
+          "reward_sum": 11.0,
+          "correct": 11,
+          "na": 0,
+          "contained": 0,
+          "mean_reward": 0.6875,
+          "accuracy": 0.6875,
+          "contained_rate": 0.0
+        },
+        "exact-norm[entity answers only]": {
+          "n": 13,
+          "reward_sum": 9.0,
+          "correct": 9,
+          "na": 3,
+          "contained": 9,
+          "mean_reward": 0.6923,
+          "accuracy": 0.6923,
+          "contained_rate": 0.6923
+        }
+      },
+      "avg_steps": 9.38,
+      "avg_llm_calls": 9.38,
+      "models": [
+        "claude-sonnet-5-5"
+      ],
+      "judge_models": [
+        "claude-haiku-5-5"
+      ]
+    }
+  },
+  "model": "sonnet",
+  "judge_model": "haiku",
+  "evaluators": [
+    "free-judge[haiku; SecRL fuzzy+reflection+step-check]",
+    "exact-norm[entity answers only]"
+  ],
+  "question_set": "third_party\\SecRL\\secgym\\questions\\o1\\v1",
+  "secrl_commit": "a1b234f7a846",
+  "watchfloor_commit": "8df597b9945c",
+  "selected": [
+    [
+      "incident_5",
+      36
+    ],
+    [
+      "incident_5",
+      53
+    ],
+    [
+      "incident_38",
+      3
+    ],
+    [
+      "incident_38",
+      2
+    ],
+    [
+      "incident_34",
+      67
+    ],
+    [
+      "incident_34",
+      10
+    ],
+    [
+      "incident_39",
+      54
+    ],
+    [
+      "incident_39",
+      14
+    ],
+    [
+      "incident_55",
+      16
+    ],
+    [
+      "incident_55",
+      12
+    ],
+    [
+      "incident_134",
+      31
+    ],
+    [
+      "incident_134",
+      38
+    ],
+    [
+      "incident_166",
+      37
+    ],
+    [
+      "incident_166",
+      14
+    ],
+    [
+      "incident_322",
+      48
+    ],
+    [
+      "incident_322",
+      12
+    ]
+  ],
+  "status": "complete",
+  "written": "2026-12-03T16:36:17"
+}
