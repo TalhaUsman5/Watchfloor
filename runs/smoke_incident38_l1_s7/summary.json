@@ -1,0 +1,94 @@
+{
+  "run_id": "smoke_incident38_l1_s7",
+  "date": "2026-12-03",
+  "split": "test",
+  "incidents": [
+    "incident_38"
+  ],
+  "limit": 1,
+  "seed": 7,
+  "n_questions": 1,
+  "agents": {
+    "watchfloor": {
+      "n": 1,
+      "errors": 0,
+      "scores": {
+        "free-judge[haiku; SecRL fuzzy+reflection+step-check]": {
+          "n": 1,
+          "reward_sum": 1.0,
+          "correct": 1,
+          "na": 0,
+          "contained": 0,
+          "mean_reward": 1.0,
+          "accuracy": 1.0,
+          "contained_rate": 0.0
+        },
+        "exact-norm[entity answers only]": {
+          "n": 0,
+          "reward_sum": 0.0,
+          "correct": 0,
+          "na": 1,
+          "contained": 0,
+          "mean_reward": null,
+          "accuracy": null,
+          "contained_rate": null
+        }
+      },
+      "avg_steps": 4.0,
+      "avg_llm_calls": 5.0,
+      "citation_flagged": 0,
+      "blocked_sql": 0,
+      "models": [
+        "claude-sonnet-5-5"
+      ]
+    },
+    "baseline": {
+      "n": 1,
+      "errors": 0,
+      "scores": {
+        "free-judge[haiku; SecRL fuzzy+reflection+step-check]": {
+          "n": 1,
+          "reward_sum": 1.0,
+          "correct": 1,
+          "na": 0,
+          "contained": 0,
+          "mean_reward": 1.0,
+          "accuracy": 1.0,
+          "contained_rate": 0.0
+        },
+        "exact-norm[entity answers only]": {
+          "n": 0,
+          "reward_sum": 0.0,
+          "correct": 0,
+          "na": 1,
+          "contained": 0,
+          "mean_reward": null,
+          "accuracy": null,
+          "contained_rate": null
+        }
+      },
+      "avg_steps": 13.0,
+      "avg_llm_calls": 13.0,
+      "models": [
+        "claude-sonnet-5-5"
+      ]
+    }
+  },
+  "model": "sonnet",
+  "judge_model": "haiku",
+  "evaluators": [
+    "free-judge[haiku; SecRL fuzzy+reflection+step-check]",
+    "exact-norm[entity answers only]"
+  ],
+  "question_set": "third_party\\SecRL\\secgym\\questions\\o1\\v1",
+  "secrl_commit": "a1b234f7a846",
+  "watchfloor_commit": "77143782a4fd",
+  "selected": [
+    [
+      "incident_38",
+      3
+    ]
+  ],
+  "status": "complete",
+  "written": "2026-12-03T01:42:48"
+}
